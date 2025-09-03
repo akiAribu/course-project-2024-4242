@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .content-footer {
+        margin-top: 20px;
+    }
+
+    .custom-form-container {
+        max-width: 500px;
+        /* Максимальная ширина контейнера */
+        margin: auto;
+        /* Центрирование контейнера */
+        text-align: left;
+    }
+
+    .editable-textarea {
+        min-height: 100px;
+        max-height: 300px;
+        text-align: left;
+        /* Устанавливаем максимальную высоту */
+        padding: 8px;
+        border-radius: 4px;
+        white-space: pre-wrap;
+        /* Это позволяет тексту правильно переноситься */
+        overflow-wrap: break-word;
+        /* Это разрывает длинные слова, если они не помещаются */
+        width: 100%;
+        box-sizing: border-box;
+        /* Чтобы padding не выходил за пределы */
+        overflow: auto;
+        /* Добавляет полосу прокрутки, если текст выходит за пределы */
+    }
+
+    .profile-image-container {
+        display: flex;
+        justify-content: center;
+        /* Центрирование по горизонтали */
+        align-items: center;
+        /* Центрирование по вертикали */
+        width: 250px;
+        /* Ширина контейнера */
+        height: 250px;
+
+        /* Центрирование контейнера на странице */
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 50%;
+        border: 2px solid #ddd;
+    }
+
+    .profile-image {
+        width: 100%;
+        /* Ширина изображения */
+        height: 100%;
+        /* Высота изображения */
+        object-fit: cover;
+        /* Сохранение пропорций и обрезка изображения */
+    }
+
+    hr {
+        width: 100%;
+        margin: 20px 0;
+        /* Добавляем вертикальные отступы для лучшего визуального разделения */
+        border: none;
+        /* Убираем стандартную границу */
+        border-top: 1px solid #999797;
+        /* Добавляем горизонтальную линию серого цвета */
+    }
+
+    input {
+        border: none;
+        border-radius: 0%;
+        border-bottom: 2px solid #07306C;
+        padding: 10px 0;
+        width: 100%;
+        font-size: 16px;
+        outline: none;
+        transition: border-color 0.3s ease;
+    }
+
+    .posts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .post-item img {
+        width: 100%;
+        /* Ширина изображения */
+        height: 300px;
+        /* Высота изображения */
+        object-fit: cover;
+        /* Сохраняет пропорции и обрезает изображение */
+        border-radius: 8px;
+        /* Закругленные углы */
+    }
+
+    .modal-dialog input [type="text"] {
+        border: none;
+        border-radius: 0%;
+        border-bottom: 2px solid #07306C;
+        padding: 10px 0;
+        width: 100%;
+        font-size: 16px;
+        outline: none;
+        transition: border-color 0.3s ease;
+    }
+
+    .profile-container img {
+        width: 100%;
+    }
+</style>
+<div class="container mt-5 align-items-center">
+    <div class="custom-form-container">
+        <h2 class="text-center mb-4">Профиль {{ current_user.username }}</h2>
+        {% if current_user.user_image_url %}
+        <div class="profile-image-container">
+            <img src="{{ url_for('static', filename=current_user.user_image_url.replace('\\', '/').replace('static', '')) }}"
+                alt="Profile Image" class="profile-image">
+        </div>
+        {% else %}
+        <div class="profile-image-container">
+            <img src="..\static\images\avatar_default.jpg" alt="Profile Image" class="profile-image">
+        </div>
+        {% endif %}
+        <form class="mt-3" id="upload_image_form" enctype="multipart/form-data">
+            <div class="mb-3">
+                <input type="file" class="form-control" id="profile_image" name="profile_image" accept="image/*">
+            </div>
+            <button type="button" class="btn btn-primary" id="upload-image-btn">Загрузить изображение</button>
+        </form>
+        <div class="card mt-3" style="max-width: 500px; margin: auto; text-align: left;">
+            <div class="card-body">
+                <p class="card-text">
+                <div><strong>Email:</strong></div>
+                <span>{{ current_user.email }}</span>
+                </p>
+                <p class="card-text">
+                <div><strong>О себе:</strong></div>
+                <span>
+                    {% if bio is not none %}
+                    {{ bio.replace('\n', '<br>') | safe }}
+                    {% else %}
+                    Не указано
+                    {% endif %}
+                </span>
+                </p>
+                <p class="card-text">
+                <div><strong>Контакты:</strong></div>
+                <span>
+                    {% if contact_info is not none %}
+                    {{ contact_info.replace('\n', '<br>') | safe }}
+                    {% else %}
+                    Не указано
+                    {% endif %}
+                </span>
+                </p>
+                <p class="card-text">
+                <div><strong>Дата регистрации:</strong></div>
+                <span>{{ created_date | format_datetime }}</span>
+                </p>
+
+                <!-- Контейнер для кнопок -->
+                <div class="d-flex justify-content-center gap-2 mt-3">
+                    <button class="btn btn-primary" style="width: 200px;" data-bs-toggle="modal"
+                        data-bs-target="#edit_profile_modal">
+                        Редактировать
+                    </button>
+                    <button class="btn btn-danger" style="width: 200px;" data-bs-toggle="modal"
+                        data-bs-target="#delete_profile_modal">
+                        Удалить профиль
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования -->
+    <div class="modal fade" id="edit_profile_modal" tabindex="-1" aria-labelledby="edit_profile_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="edit_profile_modal_label">Редактирование профиля</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit_profile_form">
+                        {{ form_profile.hidden_tag() }}
+                        <div class="mb-3">
+                            {{ form_profile.username.label(class="form-label") }}
+                            {{ form_profile.username(class="form-control", value=current_user.username) }}
+                            {% for error in form_profile.username.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_profile.email.label(class="form-label") }}
+                            {{ form_profile.email(class="form-control", value=current_user.email) }}
+                            {% for error in form_profile.email.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_profile.bio.label(class="form-label") }}
+                            {{ form_profile.bio(class="form-control", value = bio, required = False)}}
+                            {% for error in form_profile.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_profile.contact_info.label(class="form-label") }}
+                            {{ form_profile.contact_info(class="form-control", value = contact_info, required = False)
+                            }}
+                            {% for error in form_profile.contact_info.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_profile.password.label(class="form-label") }}
+                            {{ form_profile.password(class="form-control", size = 32 ) }}
+                            {% for error in form_profile.password.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_profile.confirm_password.label(class="form-label") }}
+                            {{ form_profile.confirm_password(class="form-control", size = 32) }}
+                            {% for error in form_profile.confirm_password.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                            <button type="submit" class="btn btn-primary" id="saveChangesBtn">{{
+                                form_profile.submit.label }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления -->
+    <div class="modal fade" id="delete_profile_modal" tabindex="-1" aria-labelledby="delete_profile_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="delete_profile_modal_label">Подтверждение удаления</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Вы уверены, что хотите удалить свой профиль? Все данные будут безвозвратно утеряны.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <form action="{{ url_for('delete_profile') }}" method="POST">
+                        <button type="submit" class="btn btn-danger">Подтвердить удаление</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr>
+
+<form id="user_post_form" enctype="multipart/form-data">
+    <div class="mb-3">
+        <button type="button" class="btn btn-primary" id="user_post_button">
+            Добавить пост
+        </button>
+    </div>
+</form>
+<div class="posts-grid">
+    {% for post in posts %}
+    <div class="post-item" data-bs-toggle="modal" data-bs-target="#postModal"
+        data-image="{{ url_for('static', filename=post[0].replace('\\', '/').replace('static', '')) }}"
+        data-caption="{{ post[1] }}" data-date="{{ post[2] | format_datetime }}">
+        <img src="{{ url_for('static', filename=post[0].replace('\\', '/').replace('static', '')) }}" alt="Post Image">
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Модальное окно для добавления поста -->
+<div class="modal fade" id="addPostModal" tabindex="-1" aria-labelledby="addPostModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addPostModalLabel">Добавить пост</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addPostForm" enctype="multipart/form-data">
+                    <!-- Поле для загрузки изображения -->
+                    <div class="mb-3">
+                        <label for="postImage" class="form-label">Выберите изображение</label>
+                        <input type="file" class="form-control" id="postImage" name="image" accept="image/*" required>
+                    </div>
+                    <!-- Поле для ввода описания -->
+                    <div class="mb-3">
+                        <label for="postCaption" class="form-label">Описание</label>
+                        <textarea class="form-control" id="postCaption" name="caption" rows="3"
+                            placeholder="Введите описание поста" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" id="submitPostBtn">Добавить пост</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для просмотра поста -->
+<div class="modal fade" id="postModal" tabindex="-1" aria-labelledby="postModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="postModalLabel">Просмотр поста</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <img id="modalImage" src="" alt="Post Image" class="img-fluid">
+                <p id="modalCaption" class="mt-3"></p>
+                <small id="modalDate" class="text-muted"></small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" id="submitDeletePostBtn" data-image-url="">Удалить
+                    пост</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.27.2/axios.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.getElementById("{{ form_profile.bio.id }}").value = `{{ bio | safe }}`;
+        document.getElementById("{{ form_profile.contact_info.id }}").value = `{{ contact_info | safe }}`;
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        const postModal = document.getElementById('postModal');
+        postModal.addEventListener('show.bs.modal', function (event) {
+            const postItem = event.relatedTarget;
+            const imageSrc = postItem.getAttribute('data-image');
+            const caption = postItem.getAttribute('data-caption');
+            const date = postItem.getAttribute('data-date');
+
+            document.getElementById('modalImage').src = imageSrc;
+            document.getElementById('modalCaption').textContent = caption;
+            document.getElementById('modalDate').textContent = date;
+
+            document.getElementById('submitDeletePostBtn').dataset.imageUrl = imageSrc;
+
+        });
+
+        // Обработчик удаления поста
+        document.getElementById('submitDeletePostBtn').addEventListener('click', function () {
+            const imageUrl = this.dataset.imageUrl; // Получаем image_url из атрибута data-image
+            console.log(imageUrl);
+            if (!imageUrl) {
+                alert('URL изображения не найден.');
+                return;
+            }
+
+            // Подтверждение удаления
+            if (!confirm('Вы уверены, что хотите удалить этот пост?')) {
+                return;
+            }
+
+            // Отправляем запрос на сервер
+            axios.post('/delete_post', { image_path: imageUrl })
+                .then(function (response) {
+                    if (response.data.success) {
+                        console.log('Пост успешно удален!');
+                        location.reload(); // Перезагружаем страницу для обновления списка постов
+                    } else {
+                        alert('Ошибка при удалении поста: ' + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error('Ошибка:', error);
+                    alert('Произошла ошибка при выполнении запроса');
+                });
+        });
+    });
+
+    $(document).ready(function () {
+        //Обработка загрузки изображения
+        $('#upload-image-btn').click(function () {
+            var formData = new FormData();
+            var imageFile = document.getElementById('profile_image').files[0];
+            if (imageFile) {
+                formData.append('profile_image', imageFile);
+
+                axios.post('/upload_profile_image', formData)
+                    .then(function (response) {
+                        if (response.data.success) {
+                            location.reload(); //перезагружаем страницу для отображения нового изображения
+                        } else {
+                            cosole.log('Ошибка при загрузке изображения: ' + response.data.message);
+                        }
+                    })
+                    .catch(function (error) {
+                        console.error('Ошибка: ', error);
+                        alert('Произошла ошибка при выполнении запроса');
+                    });
+            } else {
+                alert('Пожалуйста, выберите изображение для загрузки.');
+            }
+        })
+        //Обработка сохранения изменений профиля
+        $('#edit_profile_form').submit(function (event) {
+            event.preventDefault();
+            let formData = new FormData(this)
+
+            axios.post("{{ url_for('edit_profile') }}", formData)
+                .then(function (response) {
+                    if (response.data.success) {
+                        // Обновляем данные пользователя на странице
+                        console.log('данные обновлены');
+                        location.reload();
+                    } else {
+                        alert('Ошибка при сохранении изменений: ' + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error('Ошибка:', error);
+                    alert('Произошла ошибка при выполнении запроса');
+                });
+            // Закрываем модальное окно
+            $('#editProfileModal').modal('hide');
+        });
+        // Открытие модального окна при нажатии на кнопку "Добавить пост"
+        $('#user_post_button').click(function () {
+            $('#addPostModal').modal('show');
+        });
+
+        // Обработка отправки формы
+        $('#submitPostBtn').click(function () {
+            var formData = new FormData($('#addPostForm')[0]);
+
+            axios.post('/create_user_post', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data'
+                }
+            })
+                .then(function (response) {
+                    if (response.data.success) {
+                        console.log('Пост успешно добавлен!');
+                        location.reload(); // Перезагружаем страницу для отображения нового поста
+                    } else {
+                        alert('Ошибка при добавлении поста: ' + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error('Ошибка:', error);
+                    alert('Произошла ошибка при выполнении запроса');
+                });
+
+            // Закрываем модальное окно после отправки
+            $('#addPostModal').modal('hide');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,529 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .club-image-container {
+        display: flex;
+        justify-content: center;
+        /* Центрирование по горизонтали */
+        align-items: center;
+        /* Центрирование по вертикали */
+        width: 250px;
+        /* Ширина контейнера */
+        height: 250px;
+
+        /* Центрирование контейнера на странице */
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 50%;
+        border: 2px solid #ddd;
+    }
+
+    .club-image {
+        width: 100%;
+        /* Ширина изображения */
+        height: 100%;
+        /* Высота изображения */
+        object-fit: cover;
+        /* Сохранение пропорций и обрезка изображения */
+    }
+</style>
+<div class="container mt-5 align-items-center">
+    <div class="container mb-3">
+        <div>
+            {% if club_image_id %}
+            <div class="club-image-container">
+                <img src="{{ url_for('static', filename=club_image_id.replace('\\', '/').replace('static', '')) }}"
+                    alt="Club Image" class="club-image">
+            </div>
+            {% else %}
+            <div class="club-image-container">
+                <img src="{{ url_for('static', filename='images/club_default.jpg') }}" alt="Club Image"
+                    class="club-image">
+            </div>
+            {% endif %}
+            <!-- Форма загрузки изображения (только для создателя клуба) -->
+            {% if created_by_id == current_user.user_id %}
+            <div class="container-fluid d-flex justify-content-center align-items-center">
+                <form class="mt-3 d-flex flex-row align-items-center" id="upload_club_image_form"
+                    enctype="multipart/form-data" style="width: 400px;">
+                    <div class="me-2 flex-grow-1">
+                        <input type="file" class="form-control" id="club_image" name="club_image" accept="image/*">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="upload-club-image-btn">Загрузить</button>
+                </form>
+            </div>
+            {% endif %}
+            <h1 class="text-center mt-3 mb-3">{{ name }}</h1>
+        </div>
+
+        <hr>
+
+        <div class="container">
+            <div class="row justify-content-md-center">
+                <div class="col">
+                    <button class="btn btn-secondary" style="width: 200px" data-bs-toggle="modal"
+                        data-bs-target="#club_members" id="show_members_btn">
+                        <strong>Участники</strong>
+                    </button>
+                </div>
+                <div class="col">
+                    {% if is_member and not current_user.user_id == created_by_id%}
+                    <button class="btn btn-danger" style="width: 200px" data-bs-toggle="modal"
+                        data-bs-target="#leave_club_modal">
+                        <strong>Покинуть клуб</strong>
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="col-7"></div>
+            </div>
+        </div>
+
+        <div>
+            <p>
+            <div><strong>Описание:</strong></div>
+            <span>
+                {% if description is not none %}
+                {{ description.replace('\n', '<br>') | safe }}
+                {% else %}
+                Не указано
+                {% endif %}
+            </span>
+            </p>
+        </div>
+        <p>
+        <div><strong>Создан:</strong></div>
+        <span>{{ created_date | format_datetime }}</span>
+        </p>
+        <p>
+        <div><strong>Создатель:</strong></div>
+        {{ created_by_username }}
+        </p>
+
+        {% if created_by_id == current_user.user_id %}
+        <div class="mt-2">
+            <button class="btn btn-primary" style="width: 200px;" data-bs-toggle="modal"
+                data-bs-target="#edit_club_modal">
+                Редактировать
+            </button>
+        </div>
+        <div class="mt-2">
+            <button class="btn btn-danger delete-club-btn" style="width: 200px" data-bs-toggle="modal"
+                data-bs-target="#delete_club_modal" data-club-id="{{ club_id }}">
+                Удалить клуб
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <hr>
+
+    {% if not is_member %}
+    <div class="container text-center">
+        <p><strong>Для просмотра проектов вступите в клуб</strong></p>
+    </div>
+    {% endif %}
+    <div class="container text-center">
+        {% if not is_member %}
+        <button class="btn btn-success mt-2" style="width: 200px" id="joinClubBtn">
+            Вступить в клуб
+        </button>
+        {% endif %}
+        <a href="{{ url_for('my_clubs') }}" class="btn btn-secondary mt-2" style="width: 200px">
+            Назад к моим клубам
+        </a>
+        {% if is_member %}
+        <button class="btn btn-primary mt-2" style="width: 200px" data-bs-toggle="modal"
+            data-bs-target="#club_project_add_modal">
+            <strong>Создать проект</strong>
+        </button>
+        {% endif %}
+    </div>
+
+    <div id="projects-container mb-3" class="mt-4 mb-3">
+        {% for project in projects %}
+        <div class="card mt-3">
+            <div class="card-body">
+                {% if project.created_by == current_user.user_id or created_by_id == current_user.user_id %}
+                <!-- Кнопка удаления проекта в карточке -->
+                <button class="btn btn-danger btn-sm float-end delete-project-btn" data-project-id="{{ project.id }}"
+                    data-bs-toggle="modal" data-bs-target="#delete_project_modal">
+                    Удалить
+                </button>
+
+                {% endif %}
+                <h5 class="card-title">
+                    {% if is_member %}
+                    <a href="{{ url_for('view_project', project_id=project.id) }}" class="text-decoration-none">{{
+                        project.name }}</a>
+                    {% else %}
+                    <p class="text-decoration-none">{{
+                        project.name }}</p>
+                    {% endif %}
+                </h5>
+                <p class="card-text">{{ project.description }}</p>
+                <small class="text-muted">Дата начала:
+                    <script>document.write(new Date('{{ project.start_date }}').toLocaleDateString("ru-RU")); 
+                    </script>
+                </small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Модальное окно подтверждения выхода из клуба -->
+    <div class="modal fade" id="leave_club_modal" tabindex="-1" aria-labelledby="leave_club_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="leave_club_modal_label">Покинуть клуб</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Вы уверены, что хотите покинуть клуб?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger" id="confirm-leave-club-btn">Покинуть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования клуба -->
+    <div class="modal fade" id="edit_club_modal" tabindex="-1" aria-labelledby="edit_club_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="edit_club_modal_label">Редактировать клуб</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit_club_form">
+                        {{ form_club.hidden_tag() }}
+                        <div class="mb-3">
+                            {{ form_club.name.label(class="form-label") }}
+                            {{ form_club.name(class="form-control", value=name) }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_club.description.label(class="form-label") }}
+                            {{ form_club.description(class="form-control", value=description, required = False) }}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                            <button type="submit" class="btn btn-primary">{{ form_club.submit.label.text }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно показа участников клуба -->
+    <div class="modal fade" id="club_members" tabindex="-1" aria-labelledby="club_members" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="club_members_label">Список участников</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <ul id="club_members_list" class="list-group">
+
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно создания проекта -->
+    <div class="modal fade" id="club_project_add_modal" tabindex="-1" aria-labelledby="club_project_add_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="club_project_add_modal_label">Создать проект</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="club_project_add_form">
+                        {{ form_project.hidden_tag() }}
+                        <div class="mb-3">
+                            {{ form_project.name.label(class="form-label") }}
+                            {{ form_project.name(class="form-control") }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_project.description.label(class="form-label") }}
+                            {{ form_project.description(class="form-control") }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_project.start_date.label(class="form-label") }}
+                            {{ form_project.start_date(class="form-control") }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form_project.end_date.label(class="form-label") }}
+                            {{ form_project.end_date(class="form-control") }}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                            <button type="submit" class="btn btn-primary" id="submit_project">{{
+                                form_project.submit.label.text }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления -->
+    <div class="modal fade" id="delete_project_modal" tabindex="-1" aria-labelledby="delete_project_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="delete_project_modal_label">Удалить проект</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Вы уверены, что хотите удалить проект? Все данные будут безвозвратно утеряны.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-project-btn">Подтвердить
+                        удаление</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления клуба -->
+    <div class="modal fade" id="delete_club_modal" tabindex="-1" aria-labelledby="delete_club_modal_label"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="delete_club_modal_label">Удалить клуб</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Вы уверены, что хотите удалить клуб? Все данные будут безвозвратно утеряны.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-club-btn">Подтвердить
+                        удаление</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.27.2/axios.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.getElementById("{{ form_club.description.id }}").value = `{{ description | safe }}`;
+    });
+
+    $(document).ready(function () {
+        $('#club_project_add_form').submit(function (event) {
+            event.preventDefault();
+            let formData = new FormData(this);
+
+            // Отправка данных через axios
+            axios.post("{{ url_for('create_project', club_id=club_id) }}", formData)
+                .then(function (response) {
+                    if (response.data.success) {
+                        console.log('Проект успешно добавлен!');
+                        location.reload();
+
+                    } else {
+                        console.log("Ошибка: " + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Ошибка:", error);
+                });
+        });
+
+        $('#edit_club_form').submit(function (event) {
+            event.preventDefault();
+            let formData = new FormData(this);
+
+            axios.post("{{ url_for('edit_club', club_id=club_id) }}", formData)
+                .then(function (response) {
+                    if (response.data.success) {
+                        alert('Изменения сохранены!');
+                        location.reload();
+                    } else {
+                        alert('Ошибка: ' + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Ошибка:", error);
+                });
+        });
+
+        // При клике на кнопку удаления проекта, сохраняем project_id
+        $('.delete-project-btn').click(function () {
+            projectIdToDelete = $(this).data('project-id');
+            projectCardToDelete = $(this).closest('.card');
+        });
+
+        // Обработчик кнопки "Подтвердить удаление" для проекта
+        $('#confirm-delete-project-btn').click(function () {
+            if (!projectIdToDelete) return;
+
+            axios.post("{{ url_for('delete_project') }}", { project_id: projectIdToDelete })
+                .then(function (response) {
+                    if (response.data.success) {
+                        projectCardToDelete.remove();
+                        $('#delete_project_modal').modal('hide'); // Закрыть модальное окно
+                    } else {
+                        console.log("Ошибка: " + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Ошибка:", error);
+                });
+        });
+
+        let clubIdToDelete = null;
+
+        // При клике на кнопку "Удалить клуб" запоминаем club_id
+        $('.delete-club-btn').click(function () {
+            clubIdToDelete = $(this).data('club-id');
+        });
+
+        // Обработчик кнопки "Подтвердить удаление"
+        $('#confirm-delete-club-btn').click(function () {
+            if (!clubIdToDelete) return;
+
+            axios.post("{{ url_for('delete_club') }}", { club_id: clubIdToDelete })
+                .then(function (response) {
+                    if (response.data.success) {
+                        window.location.href = "{{ url_for('my_clubs') }}"; // Перенаправляем на страницу клубов
+                    } else {
+                        console.log("Ошибка: " + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Ошибка:", error);
+                });
+        });
+
+        $('#upload-club-image-btn').click(function () {
+            var formData = new FormData();
+            var imageFile = document.getElementById('club_image').files[0];
+            if (imageFile) {
+                formData.append('club_image', imageFile);
+                axios.post("{{ url_for('upload_club_image', club_id=club_id) }}", formData)
+                    .then(function (response) {
+                        if (response.data.success) {
+                            location.reload(); // Перезагружаем страницу для отображения нового изображения
+                        } else {
+                            alert('Ошибка при загрузке изображения: ' + response.data.message);
+                        }
+                    })
+                    .catch(function (error) {
+                        console.error('Ошибка:', error);
+                        alert('Произошла ошибка при выполнении запроса');
+                    });
+            } else {
+                alert('Пожалуйста, выберите изображение для загрузки.');
+            }
+        });
+
+        // Обработка нажатия на кнопку "Вступить в клуб"
+        $('#joinClubBtn').click(function () {
+            axios.post("{{ url_for('join_club', club_id=club_id) }}")
+                .then(function (response) {
+                    if (response.data.success) {
+                        console.log(response.data.message);
+                        location.reload(); // Перезагружаем страницу после вступления
+                    } else {
+                        console.log(response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Ошибка:", error);
+                });
+        });
+
+        // Обработчик кнопки "Покунить"
+        $('#confirm-leave-club-btn').click(function () {
+            axios.post("{{ url_for('leave_club', club_id=club_id) }}")
+                .then(function (response) {
+                    if (response.data.success) {
+                        window.location.href = "{{ url_for('my_clubs') }}";
+                    } else {
+                        alert(response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error("Ошибка:", error);
+                });
+        });
+
+    });
+
+
+    // Создание списка участников клуба
+    document.getElementById("show_members_btn").addEventListener("click", function () {
+        let isOwner = false;
+        if ("{{ current_user.user_id }}" == "{{ created_by_id }}") {
+            isOwner = true;
+        }
+        console.log(isOwner);
+        axios.get("{{ url_for('get_club_members', club_id=club_id) }}")
+            .then(function (response) {
+                let membersList = document.getElementById("club_members_list");
+                membersList.innerHTML = ""; // Очищаем список перед добавлением новых данных
+
+                if (response.data.success && response.data.members.length > 0) {
+                    response.data.members.forEach(function (member) {
+                        let listItem = document.createElement("li");
+                        listItem.classList.add("list-group-item", "d-flex", "justify-content-between", "align-items-center");
+                        let memberLink = document.createElement("a");
+                        memberLink.href = member.profile_url;
+                        memberLink.target = "_blank";
+                        memberLink.textContent = member.username;
+                        listItem.appendChild(memberLink);
+
+                        //
+                        if (isOwner && member.user_id != "{{ created_by_id }}") {
+                            let deleteButton = document.createElement("button");
+                            deleteButton.classList.add("btn", "btn-danger", "btn-sm");
+                            deleteButton.textContent = "Удалить";
+                            deleteButton.addEventListener("click", function () {
+                                if (confirm("Вы уверены, что хотите удалить этого участника из клуба?")) {
+                                    axios.post("{{ url_for('remove_club_member', club_id = club_id) }}", { user_id: member.user_id })
+                                        .then(function (response) {
+                                            if (response.data.success) {
+                                                location.reload();
+                                            } else {
+                                                alert(response.data.message);
+                                            }
+                                        })
+                                        .catch(function (error) {
+                                            console.log("Ошибка: ", error)
+                                        });
+                                }
+                            });
+                            listItem.appendChild(deleteButton);
+                        }
+                        membersList.appendChild(listItem);
+                    });
+                } else {
+                    membersList.innerHTML = "<li class='list-group-item'>Участников пока нет.</li>";
+                }
+            })
+            .catch(function (error) {
+                console.error("Ошибка загрузки участников:", error);
+            });
+    });
+</script>
+
+{% endblock %}

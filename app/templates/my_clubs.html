@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+</style>
+<div class="container mt-5 align-items-center">
+    <h1>Мои клубы</h1>
+
+    <!-- Кнопка для создания нового клуба -->
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createClubModal">
+        Создать новый клуб
+    </button>
+
+    <!-- Список клубов -->
+    {% if clubs %}
+    <ul class="list-group mt-3">
+        {% for club in clubs %}
+        <li class="list-group-item d-flex justify-content-between align-items-center fs-5">
+            <a href="{{ url_for('view_club', club_id=club[0]) }}">{{ club[1] }}</a>
+            <small>{{ club[4] | format_datetime }}</small>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Вы пока не состоите ни в одном клубе.</p>
+    {% endif %}
+
+    <!-- Модальное окно для создания нового клуба -->
+    <div class="modal fade" id="createClubModal" tabindex="-1" aria-labelledby="createClubModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createClubModalLabel">Создание нового клуба</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createClubForm">
+                        <div class="mb-3">
+                            <label for="clubName" class="form-label">Название клуба</label>
+                            <input type="text" class="form-control" id="clubName" name="clubName" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Создать клуб</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.27.2/axios.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Обработка отправки формы создания клуба
+        document.getElementById('createClubForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            const clubName = document.getElementById('clubName').value;
+
+            if (!clubName) {
+                alert('Пожалуйста, укажите название клуба.');
+                return;
+            }
+
+            axios.post('/create_club', { name: clubName })
+                .then(function (response) {
+                    if (response.data.success) {
+                        console.log('Клуб успешно создан!');
+                        location.reload(); // Обновляем страницу
+                    } else {
+                        alert('Ошибка при создании клуба: ' + response.data.message);
+                    }
+                })
+                .catch(function (error) {
+                    console.error('Ошибка:', error);
+                    alert('Произошла ошибка при выполнении запроса');
+                });
+        });
+    });
+</script>
+
+{% endblock %}

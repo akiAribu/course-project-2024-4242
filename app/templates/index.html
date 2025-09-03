@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block main %}
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- Определение стилей для класса .content-text -->
+<style> 
+    .content-text {
+        background-image: url('../static/images/aesthetic-background-with-patterned-glass-texture1.png');
+        background-repeat: no-repeat;
+        background-size: cover;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 50vh; /* Высота контейнера на 50% от высоты экрана */
+        text-align: center; /* Выравнивание текста по центру */
+        padding: 20px; /* Отступы для контейнера */
+        flex-direction: column; /* Располагаем элементы по вертикали */
+    } 
+
+    .content-text h2 {
+        color: #575252;
+        font-weight: bold;
+    }
+
+    .content-text h2 #PS {
+        color: #36588A;
+    }
+
+    .content-bottom {
+        height: 525px;
+        background-color: #36588A;
+        padding: 20px;
+        position: relative; /* Родительский контейнер для позиционирования */
+        overflow: hidden; /* Скрываем выходящие за пределы элементы */
+    }
+
+    /* Стили для кнопки */
+    .content-text button {
+        background-color: #07306C; /* Цвет кнопки */
+        color: white; /* Цвет текста на кнопке */
+        border: none; /* Убираем границу */
+        padding: 10px 20px; /* Отступы внутри кнопки */
+        font-size: 18.5px; /* Размер шрифта */
+        cursor: pointer; /* Курсор при наведении */
+        margin-top: 20px; /* Отступ сверху */
+        border-radius: 5px; /* Закругленные углы */
+        transition: background-color 0.3s ease; /* Плавное изменение цвета при наведении */
+        font-weight: 600;
+        width:240px;
+        height: 60px;
+    }
+
+    .content-text button:hover {
+        background-color: #2c4f73; /* Цвет кнопки при наведении */
+    }
+
+    .content-bottom-text{
+        margin-top: 40px;
+        position: absolute; /* Абсолютное позиционирование */
+        top: 20px; /* Отступ сверху */
+        left: 20px; /* Отступ слева */
+        z-index: 2; /* Убедимся, что текст поверх изображения */
+        background-color: rgb(131 159 201 / 80%); /* Фон текстового блока с прозрачностью */
+        padding: 20px; /* Отступы внутри текстового блока */
+        border:3px solid #07306C;
+        text-align: left; /* Выравнивание текста по левому краю */
+        max-width: 50%; /* Максимальная ширина текстового блока */
+        color: #fff;
+    }
+
+    .content-bottom-text1{
+        color:#07306C;
+        font-size: 32pt;
+    }
+
+    .content-bottom-text1 h3{
+        font-weight: bold;
+        border-bottom: 3px solid #07306C; /* Подчеркивание текста */
+        display: inline-block; /* Чтобы подчеркивание было только под текстом */
+        padding-bottom: 5px; /* Отступ между текстом и линией */
+    }
+
+    .content-bottom img {
+        max-width: 100%; /* Максимальная ширина изображения */
+        height: auto; /* Автоматическая высота */
+        display: block; /* Убираем лишние отступы */
+        margin-left: auto; /* Выравнивание по правому краю */
+        object-fit: cover; /* Сохраняет пропорции изображения, обрезая лишнее */
+        position: relative; /* Относительное позиционирование */
+        z-index: 1; /* Убедимся, что изображение под текстом */
+    }
+
+    /* Медиа-запросы для адаптации */
+    @media (max-width: 768px) {
+        .content-bottom-text {
+            max-width: 100%; /* На мобильных устройствах текст занимает всю ширину */
+            top: 10px; /* Уменьшаем отступ сверху */
+            left: 10px; /* Уменьшаем отступ слева */
+        }
+
+        .content-bottom img {
+            width: 100%; /* На мобильных устройствах изображение занимает всю ширину */
+            margin-left: 0; /* Сбрасываем выравнивание по правому краю */
+        }
+    }
+
+    .btn a {
+        text-decoration: none;
+        color:#fff;
+    }
+</style>
+
+<!-- Контейнер с классом content-text -->
+<div class="content"> 
+    <div class="content-text">
+        <h2>Добро пожаловать в <br> <span id="PS">PhotoSphere</span> – ваше новое измерение в мире фотографии! 
+        </h2>
+        
+        <button class="btn"><a href="{{ url_for('my_clubs') }}">Перейти к клубам </a></button>
+    </div>
+    <div class="content-bottom">
+        <div class="content-bottom-text">
+            <div class="content-bottom-text1">
+                <h3>PhotoSphere</h3>
+            </div>
+            <div class="content-bottom-text2">
+                <p>Уникальное приложение объединяет творцов со всего мира, предоставляя им платформу для обмена работами, идей, вдохновения и создания сообществ по интересам.</p>
+            </div>
+        </div>
+        <img src="../static/images/Airbrush-Image-Enhancer 1.png">
+    </div>
+</div> 
+{% endblock %}

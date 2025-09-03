@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .profile-image-container {
+        display: flex;
+        justify-content: center;
+        /* Центрирование по горизонтали */
+        align-items: center;
+        /* Центрирование по вертикали */
+        width: 250px;
+        /* Ширина контейнера */
+        height: 250px;
+
+        /* Центрирование контейнера на странице */
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 50%;
+        border: 2px solid #ddd;
+    }
+
+    .profile-image {
+        width: 100%;
+        /* Ширина изображения */
+        height: 100%;
+        /* Высота изображения */
+        object-fit: cover;
+        /* Сохранение пропорций и обрезка изображения */
+    }
+
+    hr {
+        width: 100%;
+        margin: 20px 0;
+        /* Добавляем вертикальные отступы для лучшего визуального разделения */
+        border: none;
+        /* Убираем стандартную границу */
+        border-top: 1px solid #999797;
+        /* Добавляем горизонтальную линию серого цвета */
+    }
+
+    .posts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .post-item img {
+        width: 100%;
+        /* Ширина изображения */
+        height: 300px;
+        /* Высота изображения */
+        object-fit: cover;
+        /* Сохраняет пропорции и обрезает изображение */
+        border-radius: 8px;
+        /* Закругленные углы */
+    }
+
+    .profile-container img {
+        width: 100%;
+
+    }
+</style>
+<div class="container mt-5">
+    <h2 class="text-center mb-4">Профиль {{ username }}</h2>
+    {% if user_image %}
+    <div class="profile-image-container">
+        <img src="{{ url_for('static', filename=user_image.replace('\\', '/').replace('static', '')) }}"
+            alt="Profile Image" class="profile-image">
+    </div>
+    {% else %}
+    <div class="profile-image-container">
+        <img src="..\static\images\avatar_default.jpg" alt="Profile Image" class="profile-image">
+    </div>
+    {% endif %}
+    <div class="card mt-3" style="max-width: 500px; margin: auto; text-align: left;">
+        <div class="card-body">
+            <p class="card-text">
+                <div><strong>Email:</strong></div>
+                <span>{{ email }}</span>
+                </p>
+                <p class="card-text">
+                <div><strong>О себе:</strong></div>
+                <span>
+                    {% if bio is not none %}
+                    {{ bio.replace('\n', '<br>') | safe }}
+                    {% else %}
+                    Не указано
+                    {% endif %}
+                </span>
+                </p>
+                <p class="card-text">
+                <div><strong>Контакты:</strong></div>
+                <span>
+                    {% if contact_info is not none %}
+                    {{ contact_info.replace('\n', '<br>') | safe }}
+                    {% else %}
+                    Не указано
+                    {% endif %}
+                </span>
+                </p>
+                <p class="card-text">
+                <div><strong>Дата регистрации:</strong></div>
+                <span>{{ created_date | format_datetime }}</span>
+                </p>
+        </div>
+    </div>
+    <div class="text-center">
+        <a href="{{ url_for('main_page') }}" class="btn btn-primary mt-3">На главную</a>
+    </div>
+    <hr>
+
+    <div class="posts-grid">
+        {% for post in posts %}
+        <div class="post-item" data-bs-toggle="modal" data-bs-target="#postModal"
+            data-image="{{ url_for('static', filename=post[0].replace('\\', '/').replace('static', '')) }}"
+            data-caption="{{ post[1] }}" data-date="{{ post[2] | format_datetime }}">
+            <img src="{{ url_for('static', filename=post[0].replace('\\', '/').replace('static', '')) }}"
+                alt="Post Image">
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Модальное окно для просмотра поста -->
+    <div class="modal fade" id="postModal" tabindex="-1" aria-labelledby="postModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="postModalLabel">Просмотр поста</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <img id="modalImage" src="" alt="Post Image" class="img-fluid">
+                    <p id="modalCaption" class="mt-3"></p>
+                    <small id="modalDate" class="text-muted"></small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const postModal = document.getElementById('postModal');
+        postModal.addEventListener('show.bs.modal', function (event) {
+            const postItem = event.relatedTarget;
+            const imageSrc = postItem.getAttribute('data-image');
+            const caption = postItem.getAttribute('data-caption');
+            const date = postItem.getAttribute('data-date');
+
+            document.getElementById('modalImage').src = imageSrc;
+            document.getElementById('modalCaption').textContent = caption;
+            document.getElementById('modalDate').textContent = date;
+        });
+    });
+</script>
+{% endblock %}
